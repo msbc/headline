@@ -91,6 +91,12 @@ An array specifying the order of the statuses. These statuses are `STAGED`, `CHA
 **`HL_GIT_STATUS_SYMBOLS`**  
 An associative array with a symbol to represent each status.
 
+**`HL_GIT_STATUS_ARGS`**  
+An array of extra arguments passed to the `git status` command.
+For example, `HL_GIT_STATUS_ARGS=('-uno')` skips checking untracked files,
+which can save significant time in very large repositories.
+Note that with `-uno` the `UNTRACKED` status will always show as zero.
+
 
 ### Truncation
 See [Truncation Procedure](#truncation-procedure).
