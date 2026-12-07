@@ -53,7 +53,7 @@ Style applied to all the segments, before other styles.
 Style of the segment layout template... everything besides segment content.
 
 **`HL_LAYOUT_ORDER`**  
-An array specifying the order of the segments in the prompt. These segments are `_PRE`, `USER`, `HOST`, `VENV`, `PATH`, `_SPACER`, `BRANCH`, `STATUS`, and `_POST`. For guidance on extending the layout, see [Add Segment](#add-segment) below.
+An array specifying the order of the segments in the prompt. These segments are `_PRE`, `USER`, `HOST`, `VENV`, `PATH`, `_SPACER`, `BRANCH`, `STATUS`, and `_POST`. The optional `BATTERY` segment is not in the default order (see [Battery](#battery)). For guidance on extending the layout, see [Add Segment](#add-segment) below.
 
 **`HL_LAYOUT_TEMPLATE`**  
 An associative array with a template for each segment. Segments whose names start with an underscore are special and don't have content.
@@ -96,6 +96,21 @@ An array of extra arguments passed to the `git status` command.
 For example, `HL_GIT_STATUS_ARGS=('-uno')` skips checking untracked files,
 which can save significant time in very large repositories.
 Note that with `-uno` the `UNTRACKED` status will always show as zero.
+
+
+### Battery
+The `BATTERY` segment shows the charge percentage and a symbol for the battery state. It is not in the default layout; enable it by adding `BATTERY` to `HL_LAYOUT_ORDER`, for example `HL_LAYOUT_ORDER=(_PRE USER HOST VENV PATH _SPACER BRANCH STATUS BATTERY _POST)`. The segment is omitted when no battery is found (desktops), and is the first to be removed when the prompt is too wide. Supported on macOS (`pmset`) and Linux (`/sys/class/power_supply`). With multiple batteries on Linux, each is shown.
+
+**`HL_BATTERY_HIGH`**  
+The charge percentage at or above which the battery is considered high.
+
+**`HL_BATTERY_LOW`**  
+The charge percentage below which the battery is considered low.
+
+**`HL_BATTERY_SYMBOLS`**  
+An associative array with a symbol for each state: `CHARGING`, `HIGH`, `MID`, and `LOW`. Charging takes priority over the charge level. Symbols may contain styles, such as `"%{$red%}!"`.
+
+The template, layout, and source are `HL_CONTENT_TEMPLATE[BATTERY]`, `HL_LAYOUT_TEMPLATE[BATTERY]`, and `HL_CONTENT_SOURCE[BATTERY]`.
 
 
 ### Truncation

@@ -97,6 +97,7 @@ declare -A HL_LAYOUT_TEMPLATE=(
   _SPACER ' | ' # special, only shows when compact, otherwise fill with space
   BRANCH  '...'
   STATUS  ' [...]'
+  BATTERY ' ...' # not in layout order by default
   _POST   ''
   # ...
 )
@@ -121,6 +122,7 @@ declare -A HL_CONTENT_TEMPLATE=(
   PATH   "%{$bold$blue%}..." # consider ' ' or ' '
   BRANCH "%{$bold$cyan%}..." # consider ' ' or ' '
   STATUS "%{$bold$magenta%}..."
+  BATTERY "%{$bold$green%}..."
   # ...
 )
 
@@ -132,6 +134,7 @@ declare -A HL_CONTENT_SOURCE=(
   PATH   'print -rP "%~"'
   BRANCH 'headline-git-branch'
   STATUS 'headline-git-status'
+  BATTERY 'headline-battery'
   # ...
 )
 
@@ -165,17 +168,33 @@ declare -A HL_GIT_STATUS_SYMBOLS=(
 )
 
 
+# To show the battery, add BATTERY to HL_LAYOUT_ORDER (ex: after STATUS)
+
+# Charge at or above which the battery is considered high, and below which low
+HL_BATTERY_HIGH=90
+HL_BATTERY_LOW=15
+
+# Symbol for each battery state
+declare -A HL_BATTERY_SYMBOLS=(
+  CHARGING '+' # consider '⚡︎' or '󰂄'
+  HIGH     '' # consider '󰁹'
+  MID      '' # consider '󰁽'
+  LOW      '!' # consider "%{$red%}󰂃"
+)
+
+
 # Minimum screen width to show segment
 declare -A HL_COLS_REMOVAL=(
   USER   50
   HOST   70
   VENV   30
+  BATTERY 40
   # ...
 )
 
 # Order to truncate & remove segments
 declare -a HL_TRUNC_ORDER=(
-  HOST USER VENV PATH BRANCH # ...
+  BATTERY HOST USER VENV PATH BRANCH # ...
 )
 
 # Symbol to insert when truncating a segment
@@ -418,6 +437,48 @@ headline-git-status() {
     fi
   done
   echo $result
+}
+
+# Format a battery charge for display
+headline-battery-format() { # (percent, charging?)
+  local -i pct=$1
+  local symbol
+  if [[ $2 == 'true' ]]; then
+    symbol=$HL_BATTERY_SYMBOLS[CHARGING]
+  elif (( pct >= HL_BATTERY_HIGH )); then
+    symbol=$HL_BATTERY_SYMBOLS[HIGH]
+  elif (( pct < HL_BATTERY_LOW )); then
+    symbol=$HL_BATTERY_SYMBOLS[LOW]
+  else
+    symbol=$HL_BATTERY_SYMBOLS[MID]
+  fi
+  echo "$pct%%${symbol:+ $symbol}" # escape % for prompt expansion
+}
+
+# Get battery charge and state (nothing if there is no battery)
+headline-battery() {
+  local -a results
+  case $OSTYPE in
+    darwin*)
+      local raw="$(pmset -g batt 2> /dev/null)"
+      if [[ $raw =~ '([0-9]+)%; ([a-zA-Z ]+)' ]]; then
+        local state=${match[2]}
+        local charging='false'
+        [[ $state == 'charging' || $state == 'finishing charge' ]] && charging='true'
+        results+=( "$(headline-battery-format ${match[1]} $charging)" )
+      fi
+      ;;
+    linux*)
+      local dir
+      for dir in /sys/class/power_supply/BAT*(N); do
+        [[ -r $dir/capacity ]] || continue
+        local charging='false'
+        [[ "$(< $dir/status)" == 'Charging' ]] && charging='true'
+        results+=( "$(headline-battery-format "$(< $dir/capacity)" $charging)" )
+      done
+      ;;
+  esac
+  echo ${(j: :)results}
 }
 
 # Transfer styles to another string
