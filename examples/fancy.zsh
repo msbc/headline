@@ -1,5 +1,6 @@
 TMOUT=30
 TRAPALRM() { zle reset-prompt }
+HL_PROMPT='%(#.#.%(!.!.>)) '
 HL_SEP_MODE='off'
 HL_LAYOUT_TEMPLATE=(
   _PRE    "${IS_SSH+ssh }" # shows "ssh " if this is an ssh session
