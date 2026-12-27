@@ -49,6 +49,13 @@ More details in **[Installation](docs/Installation.md)**
 <br>
 
 
+## Untrusted names
+Branch, directory and virtual environment names can contain shell syntax such as
+`$(...)`. The separator, information and error lines are therefore printed with
+`PROMPT_SUBST` off (`headline-print`), so names are shown as text and never run.
+Prompt `%` escapes still work in templates, but `$(...)` and `${...}` left
+unexpanded in a template are not evaluated when these lines are printed.
+
 ## Customization
 <img src="https://raw.githubusercontent.com/moarram/headline/assets/images/configs.gif" width="600"/>
 

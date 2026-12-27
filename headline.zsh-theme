@@ -273,6 +273,13 @@ PROMPT_EOL_MARK='' # remove weird % symbol
 ZLE_RPROMPT_INDENT=0 # remove extra space
 
 
+# Print a line with prompt (%) escapes but without substitutions. The line holds
+# branch, directory and venv names, which must never be run as code.
+headline-print() { # (str)
+  setopt local_options no_prompt_subst
+  print -rP -- "$1"
+}
+
 # Calculate length of string, excluding formatting characters
 headline-prompt-len() { # (str, num?)
   # Ref: https://old.reddit.com/r/zsh/comments/cgbm24/multiline_prompt_the_missing_ingredient/
@@ -705,13 +712,13 @@ headline-precmd() {
       local meaning=$(headline-exit-meaning $err)
       (( ${#meaning} > 0 )) && message+="${HL_ERR_DETAIL_TEMPLATE/$HL_TEMPLATE_TOKEN/$meaning}%{$reset%}"
     fi
-    print -rP "${HL_ERR_TEMPLATE/$HL_TEMPLATE_TOKEN/$message}%{$reset%}"
+    headline-print "${HL_ERR_TEMPLATE/$HL_TEMPLATE_TOKEN/$message}%{$reset%}"
   fi
 
   # Separator line
   if [[ $HL_SEP_MODE == 'on' || ($HL_SEP_MODE == 'auto' && $_HL_AT_TOP != 'true') ]]; then
     HL_OUTPUT_SEP=$separator
-    [[ $HL_PRINT_MODE == 'precmd' ]] && print -rP "$HL_OUTPUT_SEP"
+    [[ $HL_PRINT_MODE == 'precmd' ]] && headline-print "$HL_OUTPUT_SEP"
   else
     HL_OUTPUT_SEP=''
   fi
@@ -720,7 +727,7 @@ headline-precmd() {
   # Information line
   if [[ $HL_INFO_MODE == 'on' || ($HL_INFO_MODE == 'auto' && $information != $_HL_INFO) || $overwrite == 'true' ]]; then
     HL_OUTPUT_INFO=$information
-    [[ $HL_PRINT_MODE == 'precmd' ]] && print -rP "$HL_OUTPUT_INFO"
+    [[ $HL_PRINT_MODE == 'precmd' ]] && headline-print "$HL_OUTPUT_INFO"
   else
     HL_OUTPUT_INFO=''
   fi
@@ -729,8 +736,8 @@ headline-precmd() {
   # Prompt
   if [[ $HL_PRINT_MODE == 'prompt' ]]; then
     PROMPT='$('
-    (( ${#HL_OUTPUT_SEP} )) && PROMPT+='print -rP "$HL_OUTPUT_SEP"; '
-    (( ${#HL_OUTPUT_INFO} )) && PROMPT+='print -rP "$HL_OUTPUT_INFO"; '
+    (( ${#HL_OUTPUT_SEP} )) && PROMPT+='headline-print "$HL_OUTPUT_SEP"; '
+    (( ${#HL_OUTPUT_INFO} )) && PROMPT+='headline-print "$HL_OUTPUT_INFO"; '
     PROMPT+='print -rP "$HL_PROMPT")'
   else
     PROMPT=$HL_PROMPT
